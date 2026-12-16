@@ -1,0 +1,56 @@
+{
+  "name": {
+    "zh": "每日打卡",
+    "en": "Daily Check-in"
+  },
+  "description": {
+    "zh": "每天打卡 N 次并设各时段时间，记录打卡时刻，忘记可写备注；到点弹窗提醒，支持提前量与跳过节假日",
+    "en": "Check in N times a day at set times, log each check-in, note misses, with timed reminders, snooze lead and holiday skipping"
+  },
+  "author": {
+    "name": "cxynszs1920",
+    "url": "https://github.com/cxynszs1920"
+  },
+  "version": "1.6.8",
+  "api": "1.0",
+  "categories": [
+    "habit",
+    "reminder"
+  ],
+  "icon": "icon.svg",
+  "screens": [
+    "phone",
+    "computer"
+  ],
+  "permissions": [
+    "notify",
+    "network"
+  ],
+  "network": [
+    "cdn.jsdelivr.net"
+  ],
+  "network_reason": {
+    "zh": "仅在内置表未覆盖的年份，获取国务院放假与调休安排，用于准确判断节假日；每年只请求一次并缓存",
+    "en": "Only for years beyond the built-in table, fetch the State Council holiday and make-up-work schedule to identify holidays accurately; once a year, then cached"
+  },
+  "pages": [
+    {
+      "id": "habits",
+      "title": {
+        "zh": "每日打卡",
+        "en": "Daily Check-in"
+      },
+      "icon": "icon.svg",
+      "file": "index.html"
+    }
+  ],
+  "panels": [
+    {
+      "id": "today",
+      "at": "next",
+      "file": "panel.html"
+    }
+  ],
+  "settings": "settings.html",
+  "background": "background.html"
+}

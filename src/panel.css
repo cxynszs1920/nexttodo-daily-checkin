@@ -1,0 +1,65 @@
+#today {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+#today[hidden] {
+  display: none;
+}
+
+#label {
+  flex: none;
+  font-size: 13px;
+  color: var(--nt-text-variant);
+}
+
+#habits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#habits button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-weight: 400;
+  color: var(--nt-text);
+  background: var(--nt-surface-container);
+}
+
+#habits button .plan {
+  font-variant-numeric: tabular-nums;
+  color: var(--nt-text-variant);
+}
+
+/* A tap's 44, the rows of buttons 8 apart. */
+#habits button::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+#habits button.on {
+  color: var(--nt-on-primary);
+  background: var(--nt-primary);
+}
+
+#habits button.on .plan {
+  color: var(--nt-on-primary);
+}
+
+#habits button.missed {
+  color: var(--nt-error);
+  background: var(--nt-error-container);
+}
+
+#habits button.missed .plan {
+  color: var(--nt-error);
+}

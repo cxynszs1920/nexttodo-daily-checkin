@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <main class="workspace">
+      <!-- ============ LEFT: OVERVIEW ============ -->
+      <section class="overview">
+        <header class="top">
+          <h1 id="title"></h1>
+          <div id="nav" class="tools">
+            <button id="period-prev" class="nav-btn" aria-label="previous period">‹</button>
+            <button id="period-label" class="period" title="回到本周"></button>
+            <button id="period-next" class="nav-btn" aria-label="next period">›</button>
+          </div>
+          <button id="newHabit" class="accent"><span id="new-label"></span></button>
+        </header>
+        <div id="progress"></div>
+        <div id="matrix"></div>
+      </section>
+
+      <!-- ============ RIGHT: DETAIL ============ -->
+      <aside id="detail" hidden></aside>
+    </main>
+
+    <!-- ============ EDIT DIALOG ============ -->
+    <dialog id="editor">
+      <header>
+        <h2 id="edit-title"></h2>
+        <button id="cancel" class="icon-btn" aria-label="cancel"></button>
+      </header>
+      <div id="fields"></div>
+      <footer>
+        <button id="remove"></button>
+        <button id="save" class="accent"></button>
+      </footer>
+    </dialog>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
