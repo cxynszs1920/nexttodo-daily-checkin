@@ -6,19 +6,27 @@
   --accent: var(--nt-primary);
   --clear: color-mix(in srgb, var(--nt-text) 0%, transparent);
   --gap: 12px;
-  --rad: 13px;
+  /* Follow the host theme's card radius instead of a fixed value: glass 24px, paper 6px, etc. */
+  --rad: var(--nt-radius, 13px);
   --pad: clamp(14px, 2vw, 26px);
   font-variant-numeric: tabular-nums;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* The frame is transparent: let NextTodo's own surface, gradient and glass show through, as the
+   docs require ("page paints no background"). Cards below frost that backdrop like the host's. */
 body {
-  background: var(--nt-surface);
+  background: transparent;
   color: var(--nt-text);
   font-family: var(--nt-font);
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
+}
+/* Frost the real cards with the host's own blur, so glass/paper/plain themes match the app. */
+.habit, .stat, .box, dialog, .matrix {
+  -webkit-backdrop-filter: var(--nt-card-backdrop);
+  backdrop-filter: var(--nt-card-backdrop);
 }
 button, input, textarea, select {
   color: inherit;
@@ -218,6 +226,8 @@ button.tick { flex-direction: column; align-self: stretch; gap: 2px; min-height:
 .pill .plan { font-variant-numeric: tabular-nums; }
 .pill .result { font-size: 13px; color: var(--dim); }
 .result-btn { min-height: 26px; padding: 0 8px; border-radius: 13px; }
+/* Invisible time-sized spacer so an unfinished pill matches a checked-in one's width. */
+.pill .result-ghost { padding: 0 8px; visibility: hidden; pointer-events: none; }
 .pill.on { color: var(--nt-on-primary); background: var(--accent); box-shadow: none; }
 .pill.on .plan, .pill.on .result, .pill.on .result-btn { color: var(--nt-on-primary); }
 .pill.on .pill-circle { border-color: var(--nt-on-primary); }

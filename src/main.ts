@@ -594,6 +594,13 @@ function slotPill(habit: Habit, index: number, date: string) {
     result.className = "result";
     result.textContent = missed;
     pill.append(result);
+  } else {
+    // Invisible spacer: keep an unfinished pill as wide as a checked-in one (which shows a time).
+    const ghost = document.createElement("span");
+    ghost.className = "result result-ghost";
+    ghost.textContent = "00:00";
+    ghost.setAttribute("aria-hidden", "true");
+    pill.append(ghost);
   }
   return pill;
 }

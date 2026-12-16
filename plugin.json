@@ -4,14 +4,14 @@
     "en": "Daily Check-in"
   },
   "description": {
-    "zh": "每天打卡 N 次并设各时段时间，记录打卡时刻，忘记可写备注；到点弹窗提醒，支持提前量与跳过节假日",
-    "en": "Check in N times a day at set times, log each check-in, note misses, with timed reminders, snooze lead and holiday skipping"
+    "zh": "每天多次打卡并记录时间与忘记原因，支持到点提醒。",
+    "en": "Check in multiple times a day with times, notes and reminders."
   },
   "author": {
     "name": "cxynszs1920",
     "url": "https://github.com/cxynszs1920"
   },
-  "version": "1.6.8",
+  "version": "1.6.9",
   "api": "1.0",
   "categories": [
     "habit",
@@ -30,8 +30,8 @@
     "cdn.jsdelivr.net"
   ],
   "network_reason": {
-    "zh": "仅在内置表未覆盖的年份，获取国务院放假与调休安排，用于准确判断节假日；每年只请求一次并缓存",
-    "en": "Only for years beyond the built-in table, fetch the State Council holiday and make-up-work schedule to identify holidays accurately; once a year, then cached"
+    "zh": "内置表外年份获取国务院放假与调休安排以判断节假日，每年一次并缓存",
+    "en": "For years outside the built-in table, fetch the State Council holiday schedule once a year and cache it"
   },
   "pages": [
     {

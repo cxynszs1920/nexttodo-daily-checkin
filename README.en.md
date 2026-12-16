@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-TickTick-style habit tracking: check in N times a day, each optionally at its own planned time (or count-only). Get a reminder when a slot is due, optionally earlier, and skip holidays — in sync with NextTodo itself. Each check-in saves its actual time; missed slots take a note. Catch up on past days, with stats, and data syncs across your devices.
+Check in N times a day, each optionally at its own planned time (or count-only). Get a reminder when a slot is due, optionally earlier, and skip holidays — in sync with NextTodo itself. Each check-in saves its actual time; missed slots take a note. Catch up on past days, with stats, and data syncs across your devices.
 
 ## Use
 
