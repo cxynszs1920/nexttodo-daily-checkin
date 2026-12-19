@@ -1,6 +1,6 @@
 // At the top of 接下来: today's slots still to check in, or ones already done, one tap each.
 import "./panel.css";
-import { checkIn, day, drawAtMidnight, hasMiss, loggedAt, read, say, state } from "./habits";
+import { checkIn, day, drawAtMidnight, habitSkipHoliday, hasMiss, isWorkday, loggedAt, read, say, state } from "./habits";
 import { syncAfterChange } from "./notify";
 
 const box = document.querySelector<HTMLElement>("#today")!;
@@ -14,7 +14,9 @@ function draw() {
   // Only today's still-open slots: a slot disappears from the panel the moment it's checked in
   // (or marked as missed), so the panel holds just what's left to do rather than a growing list.
   const items: HTMLButtonElement[] = [];
+  let needed = false;
   for (const habit of state.habits) {
+    const rest = habitSkipHoliday(habit) && !isWorkday(today);
     for (let index = 0; index < habit.goal; index++) {
       const at = loggedAt(habit.id, today, index);
       if (at !== undefined || hasMiss(habit.id, today, index)) continue;
@@ -23,14 +25,22 @@ function draw() {
       const plan = document.createElement("span");
       plan.className = "plan";
       plan.textContent = habit.timed === false ? `${t.first} ${index + 1}` : habit.slots[index] ?? "08:00";
-      button.append(`${habit.name} `, plan);
+      if (rest) {
+        // Skip-holiday habit on a rest day: still tappable as an extra check-in, shown faded.
+        button.classList.add("extra");
+        button.title = habit.name;
+        button.append(`${t.extraCheck} `, plan);
+      } else {
+        needed = true;
+        button.append(`${habit.name} `, plan);
+      }
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => void checkIn(habit.id, today, index).then(syncAfterChange));
       items.push(button);
     }
   }
   box.hidden = !items.length;
-  label.textContent = t.today;
+  label.textContent = needed ? t.today : t.todayNone;
   const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.slot : undefined;
   list.replaceChildren(...items);
   if (focused) list.querySelector<HTMLElement>(`[data-slot="${CSS.escape(focused)}"]`)?.focus();

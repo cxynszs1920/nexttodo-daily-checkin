@@ -48,7 +48,9 @@ const TEXT = {
     weekOf: (a: string, b: string) => `${a} – ${b}`,
     add: "新增",
     todayCheck: "今日打卡",
-    todayShort: "本日",
+    todayShort: "今日",
+    restToday: "今天无需打卡",
+    restTodayTitle: "今天无需打卡，可额外打卡",
     week: "本周",
     total: "累计",
     totalLabel: "总打卡",
@@ -121,6 +123,8 @@ const TEXT = {
     add: "Add",
     todayCheck: "Today",
     todayShort: "Today",
+    restToday: "No check-in needed today",
+    restTodayTitle: "No check-in needed today, extra check-in allowed",
     week: "Week",
     total: "Total",
     totalLabel: "Total",
@@ -202,6 +206,8 @@ let editId: string | null = null;
 const periodStart = () => weekStart(plus(new Date(), -periodBack * 7));
 const periodDays = () => week(periodStart());
 const findHabit = () => state.habits.find((h) => h.id === detailId);
+/** Skip-holiday habits rest on weekends and public holidays: no check-in required that day. */
+const restsOn = (habit: Habit, date: string) => habitSkipHoliday(habit) && !isWorkday(date);
 
 async function load() {
   await read();
@@ -339,7 +345,9 @@ function drawMatrix() {
       const todayC = habitCount(habit, day(new Date()));
       const goal = document.createElement("span");
       goal.className = "goal" + (todayC.goal && todayC.done >= todayC.goal ? " met" : "");
-      goal.textContent = `${t().todayShort} ${todayC.done}/${todayC.goal}`;
+      goal.textContent = restsOn(habit, today)
+        ? t().restToday
+        : `${t().todayShort} ${todayC.done}/${todayC.goal}`;
       const total = document.createElement("span");
       total.className = "total";
       total.append(iconSvg("bolt", STAT_ICON.bolt), document.createTextNode(`${t().totalLabel} ${habitTotal(habit)}${t().days}`));
@@ -389,7 +397,7 @@ function drawMatrix() {
         }
         const dot = document.createElement("i");
         const seg = segmentBackground(habit, date, c.done, c.goal);
-        dot.style.background = seg.background;
+        dot.style.setProperty("--seg", seg.background);
         const full = seg.active && c.goal > 0 && c.done >= c.goal;
         if (full) {
           dot.classList.add("full");
@@ -517,7 +525,9 @@ function slotsBox(habit: Habit, date: string) {
   sec.className = "box slots";
   const header = document.createElement("header");
   const h3 = document.createElement("h3");
-  h3.textContent = date === day(new Date()) ? t().todayCheck : t().checkin;
+  h3.textContent = date === day(new Date())
+    ? restsOn(habit, date) ? t().restTodayTitle : t().todayCheck
+    : t().checkin;
   const streakChip = document.createElement("span");
   streakChip.className = "chip";
   const st = habitStreak(habit);
@@ -754,10 +764,12 @@ function segmentBackground(habit: Habit, date: string, done: number, goal: numbe
       const from = (i * step).toFixed(2);
       const to = (i * step + step * 0.84).toFixed(2);
       const next = ((i + 1) * step).toFixed(2);
-      stops.push(`${color} ${from}% ${to}%`, `var(--ring-cut, var(--card)) ${to}% ${next}%`);
+      stops.push(`${color} ${from}% ${to}%`, `transparent ${to}% ${next}%`);
     }
   }
-  const background = `radial-gradient(closest-side, var(--ring-cut, var(--card)) 64%, var(--clear) 66%), conic-gradient(${stops.join(",")})`;
+  // The hollow center is punched out by a CSS mask (see style.css), so it stays transparent on
+  // every theme instead of painting an opaque disc that clashes with glass or custom themes.
+  const background = `conic-gradient(${stops.join(",")})`;
   return { background, bad, active };
 }
 
@@ -789,7 +801,7 @@ function ringCell(habit: Habit, date: string, d: number, today: string) {
   const dot = document.createElement("i");
   dot.className = "month-dot";
   const seg = segmentBackground(habit, date, c.done, c.goal);
-  dot.style.background = seg.background;
+  dot.style.setProperty("--seg", seg.background);
   const full = seg.active && c.goal > 0 && c.done >= c.goal;
   if (full) {
     dot.classList.add("full");

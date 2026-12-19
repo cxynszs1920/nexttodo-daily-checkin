@@ -60,6 +60,15 @@
   background: var(--nt-error-container);
 }
 
+/* A skip-holiday habit on a rest day: optional, so the chip is faded until used. */
+#habits button.extra {
+  opacity: .55;
+}
+
+#habits button.extra .plan {
+  color: var(--nt-text-variant);
+}
+
 #habits button.missed .plan {
   color: var(--nt-error);
 }
