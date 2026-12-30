@@ -19,6 +19,12 @@ export type Habit = {
   backfill?: boolean;
   /** Days before creation allowed when backfill is on. 0 = all earlier days (legacy behaviour). */
   backfillDays?: number;
+  /** Accent color as a CSS color value (theme-derived preset or a custom color). */
+  color?: string;
+  /** Explicit check-in dates ("YYYY-MM-DD") picked in the calendar; empty/undefined = every day. */
+  dates?: string[];
+  /** Unlimited check-ins (∞): no fixed daily goal, no planned times or reminders. */
+  unlimited?: boolean;
 };
 
 /** Line-style icons (drawn as SVG strokes) matching NextTodo's folder icons, keyed by name. */
@@ -26,7 +32,8 @@ export const ICONS = [
   "water", "book", "run", "flower", "moon", "apple", "pen", "target", "ban", "headphone", "cup", "sun",
   "dumbbell", "bike", "brain", "pill", "brush", "guitar", "paw", "sprout", "star", "heart", "flame", "check",
   "home", "car", "camera", "music", "gift", "wallet", "clock", "bulb", "leaf", "umbrella", "key", "computer",
-  "phone", "bed", "shopping", "mountain", "coffee", "smile", "message", "cloud", "lightning", "medal",
+  "phone", "bed", "shopping", "mountain", "smile", "message", "cloud", "lightning", "medal",
+  "utensils", "calendar", "bell",
 ] as const;
 export type IconKey = (typeof ICONS)[number];
 
@@ -48,7 +55,7 @@ export const ICON_PATHS: Record<IconKey, string> = {
   bike: "M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm12 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15l4-7 4 7m0 0l2-4m-8-3h5",
   brain: "M12 6a3 3 0 0 0-6 0 3 3 0 0 0-1 5 3 3 0 0 0 2 5 3 3 0 0 0 5 0V6zm0 0a3 3 0 0 1 6 0 3 3 0 0 1 1 5 3 3 0 0 1-2 5 3 3 0 0 1-5 0",
   pill: "M10.5 20.5a5 5 0 0 1-7-7l7-7a5 5 0 0 1 7 7l-7 7zM7.5 9.5l7 7",
-  brush: "M6 20c2 0 4-1 4-4 0-2-2-2-2-4M9 14L19 4a2 2 0 0 1 3 3l-10 10",
+  brush: "M9 21c0-2 1-3 3-3s3 1 3 3H9zm3-3v-5m0 0l6-6 2 2-6 6-2-2z",
   guitar: "M14 4l6 6-3 3-6-6 3-3zM11 7l-7 7 3 3 7-7M5 17l-2 3 3-2",
   paw: "M12 14a3 3 0 0 0-3 3c0 1 1 2 3 2s3-1 3-2a3 3 0 0 0-3-3zM7 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM9.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm5 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
   sprout: "M12 21v-8m0 0c0-4-4-4-6-4 0 4 2 6 6 6zm0 0c0-4 4-4 6-4 0 4-2 6-6 6zM12 9V5",
@@ -72,13 +79,35 @@ export const ICON_PATHS: Record<IconKey, string> = {
   bed: "M3 18v-8h14a4 4 0 0 1 4 4v4M3 14h18M3 18v2m18-2v2M7 10V7h4v3",
   shopping: "M4 5h2l2 11h10l2-8H7M9 20h.01M17 20h.01",
   mountain: "M3 19l6-11 4 7 2-3 6 7zM8 11l2-4 2 4",
-  coffee: "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 4h-2M3 22h15",
   smile: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01",
   message: "M4 5h16v11H9l-5 4zM8 10h8",
   cloud: "M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8z",
   lightning: "M13 2L4 14h7l-1 8 9-12h-7z",
   medal: "M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-3 5 3-2-7",
+  utensils: "M6 3v7a2 2 0 0 0 4 0V3M8 3v18M17 3c-2 2-2 6-2 9h3v9",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4m8-4v4M8 14h3m3 0h2M8 17h3",
+  bell: "M18 9a6 6 0 0 0-12 0c0 5-2 6-2 6h16s-2-1-2-6zM10 19a2 2 0 0 0 4 0",
 };
+
+/** Theme-derived preset accents (green / orange / red / purple…), no hardcoded colors. */
+export const HABIT_COLOR_PRESETS = [
+  { zh: "蓝", en: "Blue", value: "var(--nt-primary)" },
+  { zh: "绿", en: "Green", value: "var(--nt-success)" },
+  { zh: "橙", en: "Orange", value: "var(--nt-warn)" },
+  { zh: "红", en: "Red", value: "var(--nt-error)" },
+  { zh: "紫", en: "Purple", value: "var(--nt-chart-5, var(--nt-primary))" },
+  { zh: "珊瑚", en: "Coral", value: "color-mix(in oklch, var(--nt-warn) 62%, var(--nt-error) 38%)" },
+  { zh: "青柠", en: "Lime", value: "color-mix(in oklch, var(--nt-success) 65%, var(--nt-warn) 35%)" },
+  { zh: "玫紫", en: "Magenta", value: "color-mix(in oklch, var(--nt-chart-5, var(--nt-primary)) 72%, var(--nt-error) 28%)" },
+] as const;
+/** Stable hue index from a habit's id, used only for legacy habits without an explicit color. */
+export function habitColorIndex(habit: Habit) {
+  let hash = 0;
+  for (const ch of habit.id) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
+  return (Math.abs(hash) >>> 0) % HABIT_COLOR_PRESETS.length;
+}
+/** Effective accent for a habit: explicit color, else its stable theme-derived preset. */
+export const habitColor = (habit: Habit) => habit.color || HABIT_COLOR_PRESETS[habitColorIndex(habit)].value;
 
 /** A stable default icon from a habit's name, until the user picks their own. */
 export function defaultIcon(name: string): IconKey {
@@ -88,6 +117,8 @@ export function defaultIcon(name: string): IconKey {
 }
 /** Old builds stored an emoji; anything not in ICONS falls back to a name-based icon. */
 export function validIcon(icon: string | undefined, name: string): IconKey {
+  // Legacy builds had a "coffee" icon nearly identical to "cup"; keep those habits intact.
+  if (icon === "coffee") return "cup";
   return ICONS.includes(icon as IconKey) ? (icon as IconKey) : defaultIcon(name);
 }
 
@@ -208,23 +239,44 @@ export const state = {
   misses: new Map<string, string>(),
   /** First day of the week in the week strip and month calendar; defaults to Sunday. */
   weekStart: "sun" as WeekStart,
+  /** Compact view: hides card stats and shows only the current week's squares; off by default. */
+  simpleMode: false,
+  /** Show extra check-in buttons in the "接下来" panel; off by default. */
+  showExtra: false,
   /** Daily summary reminder switch and its HH:MM time; off and 22:00 by default. */
   summaryOn: false,
   summaryAt: "22:00",
+  /** Accent chosen for the "新增" button only; does not affect new habits. */
+  buttonColor: undefined as string | undefined,
+  /** Explicit habit order from long-press sorting; empty = fall back to creation time. */
+  order: [] as string[],
 };
 
 export const loggedAt = (id: string, date: string, slot: number) => state.logs.get(slotId(id, date, slot));
 export const missNote = (id: string, date: string, slot: number) => state.misses.get(slotId(id, date, slot));
 /** A slot was marked "forgotten": the key exists, even when the note itself is empty. */
 export const hasMiss = (id: string, date: string, slot: number) => state.misses.has(slotId(id, date, slot));
+/** All check-in slot numbers logged for `id` on `date`, ascending (unlimited habits can exceed goal). */
+export function loggedSlots(id: string, date: string) {
+  const prefix = `${id}|${date}|`;
+  return [...state.logs.keys()]
+    .filter((k) => k.startsWith(prefix))
+    .map((k) => Number(k.slice(prefix.length)))
+    .filter((n) => Number.isInteger(n) && n >= 0)
+    .sort((a, b) => a - b);
+}
+/** Effective daily goal used for completion and stats: ∞ completes a day with one check-in. */
+export const habitGoal = (habit: Habit, date: string) =>
+  habit.unlimited ? Math.max(1, loggedSlots(habit.id, date).length) : habit.goal;
 
 /** `goal` and `done` for `date` across every habit. */
 export function count(date: string) {
   let goal = 0;
   let done = 0;
   for (const h of state.habits) {
-    goal += h.goal;
-    for (let s = 0; s < h.goal; s++) if (state.logs.has(slotId(h.id, date, s))) done++;
+    const n = loggedSlots(h.id, date).length;
+    done += n;
+    goal += h.unlimited ? Math.max(1, n) : h.goal;
   }
   return { goal, done };
 }
@@ -238,18 +290,19 @@ export function dayCount(date: string) {
   let goal = 0;
   let done = 0;
   for (const h of state.habits) {
-    if (!habitActiveOn(h, date)) continue;
+    if (!habitScheduledOn(h, date)) continue;
     goal++;
-    if (h.goal > 0 && habitCount(h, date).done >= h.goal) done++;
+    if (habitCount(h, date).done >= habitGoal(h, date)) done++;
   }
   return { goal, done };
 }
 
 /** `goal` and `done` for one habit on `date`, for its own month heatmap. */
 export function habitCount(habit: Habit, date: string) {
-  let done = 0;
-  for (let s = 0; s < habit.goal; s++) if (state.logs.has(slotId(habit.id, date, s))) done++;
-  return { goal: habit.goal, done, missed: Array.from({ length: habit.goal }, (_, s) => !!state.misses.get(slotId(habit.id, date, s))).filter(Boolean).length };
+  const slots = loggedSlots(habit.id, date);
+  let missed = 0;
+  for (let s = 0; s < habit.goal; s++) if (state.misses.has(slotId(habit.id, date, s))) missed++;
+  return { goal: habitGoal(habit, date), done: slots.length, missed, slots };
 }
 
 /** Stats shown under a habit's month calendar (TickTick-style "打卡数据"). */
@@ -273,15 +326,19 @@ export function habitStats(habit: Habit, now = new Date()) {
       monthDays.add(dateStr);
     }
   }
-  // Month completion rate: met days / elapsed days this month (only days up to today count).
+  // Month completion rate: met scheduled days / elapsed scheduled days this month. Rest days and
+  // days before the habit existed don't count against the rate, just as they don't break a streak.
   const daysInMonth = new Date(y, m + 1, 0).getDate();
   const elapsed = now.getFullYear() === y && now.getMonth() === m ? Math.min(now.getDate(), daysInMonth) : daysInMonth;
+  let scheduledDays = 0;
   let metDays = 0;
   for (let d = 1; d <= elapsed; d++) {
     const dateStr = `${prefix}${String(d).padStart(2, "0")}`;
-    if ((daily.get(dateStr) ?? 0) >= habit.goal) metDays++;
+    if (!habitScheduledOn(habit, dateStr)) continue;
+    scheduledDays++;
+    if ((daily.get(dateStr) ?? 0) >= habitGoal(habit, dateStr)) metDays++;
   }
-  const monthRate = elapsed ? Math.round((metDays / elapsed) * 100) : 0;
+  const monthRate = scheduledDays ? Math.round((metDays / scheduledDays) * 100) : 0;
   return {
     monthDays: monthDays.size,
     totalDays: totalDays.size,
@@ -293,15 +350,38 @@ export function habitStats(habit: Habit, now = new Date()) {
   };
 }
 
-/** Days in a row, up to today, this habit met its daily goal; today counted only once it's met. */
+/** Whether `date` is one of the habit's explicitly selected dates (empty = every day). */
+export const habitOnDate = (habit: Habit, date: string) =>
+  !habit.dates?.length || habit.dates.includes(date);
+
+/** A rest day for `habit`: outside its selected dates, or a skipped weekend / public holiday. */
+export const habitRestDay = (habit: Habit, date: string) =>
+  !habitOnDate(habit, date) || (habitSkipHoliday(habit) && !isWorkday(date));
+
+/** Whether `habit` is scheduled to be checked in on `date` (active and not a rest day). */
+export function habitScheduledOn(habit: Habit, date: string) {
+  return habitActiveOn(habit, date) && !habitRestDay(habit, date);
+}
+
+/**
+ * Days in a row, up to today, on which this habit was scheduled and met its daily goal.
+ * Rest days (skipped weekends/holidays) and inactive days are transparent: they neither extend
+ * nor reset the streak — only a missed scheduled day does.
+ */
 export function habitStreak(habit: Habit) {
-  const met = (date: string) => Array.from({ length: habit.goal }, (_, s) => state.logs.has(slotId(habit.id, date, s))).every(Boolean);
+  const met = (date: string) => habitCount(habit, date).done >= habitGoal(habit, date);
+  const created = day(new Date(habit.added));
   let cursor = new Date();
-  if (!met(day(cursor))) cursor = plus(cursor, -1);
+  // Today isn't over yet: don't break the streak if today's check-ins aren't all done.
+  if (habitScheduledOn(habit, day(cursor)) && !met(day(cursor))) cursor = plus(cursor, -1);
   let n = 0;
   for (;;) {
-    if (!met(day(cursor))) break;
-    n++;
+    const ds = day(cursor);
+    if (ds < created) break;
+    if (habitScheduledOn(habit, ds)) {
+      if (!met(ds)) break;
+      n++;
+    }
     cursor = plus(cursor, -1);
   }
   return n;
@@ -310,17 +390,26 @@ export function habitStreak(habit: Habit) {
 export function totals() {
   const today = day(new Date());
   const { goal, done } = count(today);
+  // A day is scheduled when at least one habit is active and not resting. It's met when all of
+  // those scheduled habits met their goals. Rest days don't extend or break the streak.
+  const scheduled = (date: string) => state.habits.filter((h) => habitScheduledOn(h, date));
   const met = (date: string) => {
-    const c = count(date);
-    return c.goal > 0 && c.done >= c.goal;
+    const hs = scheduled(date);
+    return hs.length > 0 && hs.every((h) => habitCount(h, date).done >= habitGoal(h, date));
   };
-  // Today still counts if not over yet: start from yesterday only when today isn't met.
+  const earliest = state.habits.length
+    ? day(new Date(Math.min(...state.habits.map((h) => h.added))))
+    : today;
   let cursor = new Date();
-  if (!met(today)) cursor = plus(cursor, -1);
+  if (scheduled(today).length > 0 && !met(today)) cursor = plus(cursor, -1);
   let streak = 0;
   for (;;) {
-    if (!met(day(cursor))) break;
-    streak++;
+    const ds = day(cursor);
+    if (ds < earliest) break;
+    if (scheduled(ds).length > 0) {
+      if (!met(ds)) break;
+      streak++;
+    }
     cursor = plus(cursor, -1);
   }
   return { habits: state.habits.length, done, goal, streak, checks: state.logs.size, misses: state.misses.size };
@@ -330,9 +419,15 @@ export async function read() {
   const keys = await nt.storage.keys();
   const weekStartValue = await nt.storage.get(WEEK_START_KEY);
   state.weekStart = weekStartValue === "mon" ? "mon" : "sun";
+  state.simpleMode = (await nt.storage.get(SIMPLE_KEY)) === true;
+  state.showExtra = (await nt.storage.get(SHOW_EXTRA_KEY)) === true;
   const summary = (await nt.storage.get(SUMMARY_KEY)) as { on?: boolean; at?: string } | undefined;
   state.summaryOn = summary?.on === true;
   state.summaryAt = validTime(summary?.at, DEFAULT_SUMMARY_AT);
+  const buttonColor = await nt.storage.get(BUTTON_COLOR_KEY);
+  state.buttonColor = typeof buttonColor === "string" && buttonColor ? buttonColor : undefined;
+  const order = await nt.storage.get(ORDER_KEY);
+  state.order = Array.isArray(order) ? order.filter((x): x is string => typeof x === "string") : [];
   // One-time carry-over: old builds kept lead/skip globally. Move them into each habit so reminders
   // can be set per habit. The global keys are left in place (harmless) and never read again.
   const oldLead = await nt.storage.get(LEAD_KEY);
@@ -351,15 +446,26 @@ export async function read() {
         goal,
         slots,
         id: k.slice("habit:".length),
-        timed: value.timed !== false, // older habits all had planned times
+        timed: value.unlimited === true ? false : value.timed !== false, // older habits all had planned times
+        unlimited: value.unlimited === true,
         lead: typeof value.lead === "number" && LEAD_OPTIONS.includes(value.lead) ? value.lead : legacyLead,
         skipHoliday: typeof value.skipHoliday === "boolean" ? value.skipHoliday : legacySkip,
         backfill: value.backfill === true,
         backfillDays: typeof value.backfillDays === "number" && value.backfillDays >= 0 ? Math.floor(value.backfillDays) : 0,
+        ...(Array.isArray(value.dates)
+          ? { dates: Array.from(new Set(value.dates.filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort() }
+          : {}),
       };
     }),
   );
-  state.habits = kept.filter((h) => h !== undefined).sort((a, b) => a.added - b.added);
+  const rank = (id: string) => {
+    const i = state.order.indexOf(id);
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  state.habits = kept.filter((h) => h !== undefined).sort((a, b) => {
+    const ra = rank(a.id), rb = rank(b.id);
+    return ra !== rb ? ra - rb : a.added - b.added;
+  });
   state.logs = new Map();
   state.misses = new Map();
   for (const k of keys.filter((k) => k.startsWith("log:"))) {
@@ -407,7 +513,7 @@ export async function setLoggedAt(id: string, date: string, slot: number, time: 
 
 /** A slot with a planned time that is still unchecked after that time has passed. */
 export function isOverdue(habit: Habit, date: string, slot: number, now = Date.now()) {
-  if (habit.timed === false || !habitActiveOn(habit, date)) return false;
+  if (habit.timed === false || !habitActiveOn(habit, date) || habitRestDay(habit, date)) return false;
   const time = habit.slots[slot];
   if (!time || loggedAt(habit.id, date, slot) !== undefined || hasMiss(habit.id, date, slot)) return false;
   return slotMoment(date, time) < now;
@@ -446,10 +552,25 @@ export function drawAtMidnight(draw: () => unknown) {
 const LEAD_KEY = "settings:lead";
 const SKIP_HOLIDAY_KEY = "settings:skip_holiday";
 const WEEK_START_KEY = "settings:week_start";
+const SIMPLE_KEY = "settings:simple";
+const SHOW_EXTRA_KEY = "settings:show_extra";
 const SUMMARY_KEY = "settings:summary";
+/** Legacy key: previously coloured the next new habit, now only the "新增" button. */
+const BUTTON_COLOR_KEY = "settings:next_color";
+const ORDER_KEY = "settings:order";
+/** Persists the habit order chosen by long-press drag sorting. */
+export const setOrder = (ids: string[]) => {
+  state.order = ids;
+  return nt.storage.set(ORDER_KEY, ids);
+};
 export const LEAD_OPTIONS = [0, 5, 10, 15, 30, 60];
 export const DEFAULT_LEAD = 0;
 export const DEFAULT_SUMMARY_AT = "22:00";
+/** Accent for the "新增" button only; stored as a CSS color value. */
+export const setButtonColor = (value: string | undefined) => {
+  state.buttonColor = value;
+  return value ? nt.storage.set(BUTTON_COLOR_KEY, value) : nt.storage.remove(BUTTON_COLOR_KEY);
+};
 
 /** Keeps a persisted HH:MM string valid, falling back when missing or malformed. */
 export function validTime(value: unknown, fallback: string) {
@@ -460,6 +581,18 @@ export function validTime(value: unknown, fallback: string) {
 export function setWeekStart(first: WeekStart) {
   state.weekStart = first === "mon" ? "mon" : "sun";
   return nt.storage.set(WEEK_START_KEY, state.weekStart);
+}
+
+/** Saves the compact-mode switch, which hides card stats and limits squares to the current week. */
+export function setSimpleMode(on: boolean) {
+  state.simpleMode = on === true;
+  return nt.storage.set(SIMPLE_KEY, state.simpleMode);
+}
+
+/** Saves whether extra check-in buttons appear in the "接下来" panel. */
+export function setShowExtra(on: boolean) {
+  state.showExtra = on === true;
+  return nt.storage.set(SHOW_EXTRA_KEY, state.showExtra);
 }
 
 /** Saves the daily summary reminder switch and time, normalising the time first. */
@@ -535,6 +668,7 @@ export function missingItems(date: string): MissingItem[] {
   for (const habit of state.habits) {
     if (!habitActiveOn(habit, date)) continue;
     if (habitSkipHoliday(habit) && !isWorkday(date)) continue;
+    if (habit.unlimited) continue; // no fixed times or reminders
     for (let slot = 0; slot < habit.goal; slot++) {
       if (loggedAt(habit.id, date, slot) !== undefined) continue;
       items.push({ habit, slot, time: habit.timed === false ? "" : habit.slots[slot] ?? "08:00" });

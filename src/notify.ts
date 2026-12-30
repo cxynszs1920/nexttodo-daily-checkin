@@ -3,8 +3,9 @@ import {
   day,
   ensureYears,
   habitLead,
+  habitRestDay,
+  habitScheduledOn,
   habitSkipHoliday,
-  isWorkday,
   loggedAt,
   missNote,
   missingItems,
@@ -46,7 +47,6 @@ async function plan(now: number): Promise<Job[]> {
   for (const habit of state.habits) {
     if (habit.timed === false) continue; // count-only habit: no planned time, no reminder
     const lead = habitLead(habit);
-    const skipHoliday = habitSkipHoliday(habit);
     for (let slot = 0; slot < habit.goal; slot++) {
       const time = habit.slots[slot] ?? "08:00";
       // Schedule the nearest TWO still-due days. One notice can be lost when an app restarts or
@@ -56,7 +56,7 @@ async function plan(now: number): Promise<Job[]> {
       for (let d = 0; d <= HORIZON_DAYS; d++) {
         const date = day(plus(new Date(now), d));
         if (loggedAt(habit.id, date, slot) !== undefined || missNote(habit.id, date, slot)) continue;
-        if (skipHoliday && !isWorkday(date)) continue;
+        if (!habitScheduledOn(habit, date)) continue;
         const due = slotMoment(date, time);
         if (due <= now) continue; // slot has passed; look on to a later day
         // Fix the fire time once, so every minute-tick computes the SAME value and we never
@@ -168,14 +168,13 @@ export async function diagnoseSlots() {
   for (const habit of state.habits) {
     if (habit.timed === false) continue; // count-only habit: no reminder to diagnose
     const lead = habitLead(habit);
-    const skipHoliday = habitSkipHoliday(habit);
     for (let slot = 0; slot < habit.goal; slot++) {
       const time = habit.slots[slot] ?? "08:00";
       const due = slotMoment(today, time);
       let why: string;
       if (loggedAt(habit.id, today, slot) !== undefined) why = zh ? "今天已打卡 → 顺延到明天" : "done today → tomorrow";
       else if (missNote(habit.id, today, slot)) why = zh ? "今天已记忘记备注 → 顺延到明天" : "missed today → tomorrow";
-      else if (skipHoliday && !isWorkday(today)) why = zh ? "今天是节假日且开了跳过 → 顺延到工作日" : "holiday & skipping → next workday";
+      else if (habitRestDay(habit, today)) why = zh ? "今天无需打卡 → 顺延到下次" : "no check-in needed today → next scheduled day";
       else if (due <= now) why = zh ? `今天 ${time} 已过 → 顺延到明天` : `${time} passed today → tomorrow`;
       else {
         const target = due - lead * 60 * 1000;

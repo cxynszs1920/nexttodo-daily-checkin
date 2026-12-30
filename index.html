@@ -15,26 +15,56 @@
             <button id="period-label" class="period" title="回到本周"></button>
             <button id="period-next" class="nav-btn" aria-label="next period">›</button>
           </div>
-          <button id="newHabit" class="accent"><span id="new-label"></span></button>
+          <button id="newHabit" class="add-pill"><span id="new-swatch" class="add-swatch"></span><span id="new-label"></span></button>
         </header>
         <div id="progress"></div>
         <div id="matrix"></div>
       </section>
-
-      <!-- ============ RIGHT: DETAIL ============ -->
-      <aside id="detail" hidden></aside>
     </main>
+
+    <!-- ============ COLOR PICKER DIALOG ============ -->
+    <dialog id="colorPicker">
+      <header>
+        <h2 id="color-title"></h2>
+        <button id="color-cancel" class="icon-btn close-x" aria-label="cancel">×</button>
+      </header>
+      <div class="color-row">
+        <div id="color-presets" class="color-presets"></div>
+        <input id="color-custom" type="color" class="color-dot custom" />
+        <button id="color-confirm" class="accent"></button>
+      </div>
+    </dialog>
 
     <!-- ============ EDIT DIALOG ============ -->
     <dialog id="editor">
       <header>
         <h2 id="edit-title"></h2>
-        <button id="cancel" class="icon-btn" aria-label="cancel"></button>
+        <button id="cancel" class="icon-btn close-x" aria-label="cancel"></button>
       </header>
       <div id="fields"></div>
       <footer>
         <button id="remove"></button>
         <button id="save" class="accent"></button>
+      </footer>
+    </dialog>
+
+    <!-- ============ DATE PICKER DIALOG ============ -->
+    <dialog id="datePicker">
+      <header>
+        <h2 id="date-title"></h2>
+        <div class="date-year-nav">
+          <button id="date-prev" class="icon-btn" aria-label="previous year">‹</button>
+          <button id="date-year" class="date-year-now"></button>
+          <button id="date-next" class="icon-btn" aria-label="next year">›</button>
+        </div>
+      </header>
+      <p id="date-hint" class="hint"></p>
+      <div class="date-count-row"><span id="date-count"></span></div>
+      <div id="date-months" class="date-months"></div>
+      <footer>
+        <button id="dates-clear" class="text-btn"></button>
+        <button id="dates-cancel" class="text-btn"></button>
+        <button id="dates-confirm" class="accent"></button>
       </footer>
     </dialog>
 

@@ -1,6 +1,6 @@
 // At the top of 接下来: today's slots still to check in, or ones already done, one tap each.
 import "./panel.css";
-import { checkIn, day, drawAtMidnight, habitSkipHoliday, hasMiss, isWorkday, loggedAt, read, say, state } from "./habits";
+import { checkIn, day, drawAtMidnight, habitActiveOn, habitColor, habitRestDay, hasMiss, loggedAt, loggedSlots, read, say, state } from "./habits";
 import { syncAfterChange } from "./notify";
 
 const box = document.querySelector<HTMLElement>("#today")!;
@@ -16,16 +16,20 @@ function draw() {
   const items: HTMLButtonElement[] = [];
   let needed = false;
   for (const habit of state.habits) {
-    const rest = habitSkipHoliday(habit) && !isWorkday(today);
-    for (let index = 0; index < habit.goal; index++) {
+    if (!habitActiveOn(habit, today)) continue;
+    const rest = habitRestDay(habit, today);
+    const indices = habit.unlimited ? [loggedSlots(habit.id, today).length] : Array.from({ length: habit.goal }, (_, i) => i);
+    for (const index of indices) {
       const at = loggedAt(habit.id, today, index);
       if (at !== undefined || hasMiss(habit.id, today, index)) continue;
       const button = document.createElement("button");
       button.dataset.slot = `${habit.id}:${index}`;
+      button.style.setProperty("--hc", habitColor(habit));
       const plan = document.createElement("span");
       plan.className = "plan";
       plan.textContent = habit.timed === false ? `${t.first} ${index + 1}` : habit.slots[index] ?? "08:00";
       if (rest) {
+        if (!state.showExtra) continue;
         // Skip-holiday habit on a rest day: still tappable as an extra check-in, shown faded.
         button.classList.add("extra");
         button.title = habit.name;

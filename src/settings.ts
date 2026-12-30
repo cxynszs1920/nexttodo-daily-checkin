@@ -1,17 +1,19 @@
 import type { NtError } from "@nexttodo/plugin";
 import "./settings.css";
-import { type WeekStart, read, setSummary, setWeekStart, state } from "./habits";
+import { type WeekStart, read, setShowExtra, setSimpleMode, setSummary, setWeekStart, state } from "./habits";
 import { clearAll as clearNotifications, diagnose, diagnoseSlots, testNotify } from "./notify";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
 const TEXT = {
   zh: {
+    extraLabel: "额外打卡显示",
     calendar: "日历",
     calendarDesc: "选择一周的第一天，习惯列表的每周视图与习惯详情里的月历都会按它排列。",
     weekStartLabel: "一周的第一天",
     mon: "周一",
     sun: "周日",
+    simpleLabel: "精简模式",
     summary: "汇总提醒",
     summaryDesc: "打开后，每天到设定时间若今天还有未完成或忘记的打卡，会发送一条汇总通知，写清日期、时段和第几次。默认关闭，默认提醒时间为 22:00。",
     summaryLabel: "每日汇总提醒",
@@ -36,11 +38,13 @@ const TEXT = {
       "每日打卡：为习惯设定每天打卡次数和各时段时间，每次打卡记录实际时刻，忘记打卡可写备注说明原因。支持补记往期、连续达标统计、月历热力图和到点提醒。",
   },
   en: {
+    extraLabel: "Show extra check-ins",
     calendar: "Calendar",
     calendarDesc: "Pick the first day of the week. The week strip in the habit list and the month calendar in a habit's details follow it.",
     weekStartLabel: "First day of week",
     mon: "Monday",
     sun: "Sunday",
+    simpleLabel: "Compact mode",
     summary: "Daily summary",
     summaryDesc: "When on, at the set time each day, if anything is still open or marked missed today, one summary notification is sent naming the date, planned time and check-in number. Off by default; default time 22:00.",
     summaryLabel: "Daily summary reminder",
@@ -69,9 +73,13 @@ const text = () => TEXT[nt.context.language];
 
 async function draw() {
   const t = text();
+  $("#extra-label").textContent = t.extraLabel;
+  $<HTMLInputElement>("#extra-on").checked = state.showExtra;
   $("#calendar-title").textContent = t.calendar;
   $("#calendar-desc").textContent = t.calendarDesc;
   $("#weekstart-label").textContent = t.weekStartLabel;
+  $("#simple-label").textContent = t.simpleLabel;
+  $<HTMLInputElement>("#simple-on").checked = state.simpleMode;
   $("#summary-title").textContent = t.summary;
   $("#summary-desc").textContent = t.summaryDesc;
   $("#summary-label").textContent = t.summaryLabel;
@@ -152,6 +160,12 @@ $("#week-start").addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-value]");
   if (!btn) return;
   void setWeekStart(btn.dataset.value as WeekStart).then(() => draw());
+});
+$("#simple-on").addEventListener("change", (e) => {
+  void setSimpleMode((e.target as HTMLInputElement).checked).then(() => draw());
+});
+$("#extra-on").addEventListener("change", (e) => {
+  void setShowExtra((e.target as HTMLInputElement).checked).then(() => draw());
 });
 $("#summary-on").addEventListener("change", (e) => {
   const on = (e.target as HTMLInputElement).checked;

@@ -4,12 +4,30 @@
   --faint: color-mix(in srgb, var(--nt-text) 6%, transparent);
   --dim: var(--nt-text-variant);
   --accent: var(--nt-primary);
-  --clear: color-mix(in srgb, var(--nt-text) 0%, transparent);
   --gap: 12px;
   /* Follow the host theme's card radius instead of a fixed value: glass 24px, paper 6px, etc. */
   --rad: var(--nt-radius, 13px);
   --pad: clamp(14px, 2vw, 26px);
   font-variant-numeric: tabular-nums;
+}
+/* Fullprints-style palette: one vivid accent per habit, built from adjacent theme hues so each
+   habit stays coherent across cards, blocks and stats, with no hardcoded colors. */
+[data-hue="0"] { --hc: var(--nt-primary); }
+[data-hue="1"] { --hc: var(--nt-success); }
+[data-hue="2"] { --hc: var(--nt-warn); }
+[data-hue="3"] { --hc: var(--nt-error); }
+[data-hue="4"] { --hc: var(--nt-chart-5, var(--nt-primary)); }
+[data-hue="5"] { --hc: color-mix(in oklch, var(--nt-warn) 62%, var(--nt-error) 38%); }
+[data-hue="6"] { --hc: color-mix(in oklch, var(--nt-success) 65%, var(--nt-warn) 35%); }
+[data-hue="7"] { --hc: color-mix(in oklch, var(--nt-chart-5, var(--nt-primary)) 72%, var(--nt-error) 28%); }
+/* Tonal palette derived from one habit color: opaque mixes with the card surface never wash out
+   in dark or glass themes, and every ink/outline stays legible in both light and dark modes. */
+.habit-card {
+  --hc-on: var(--nt-on-primary);
+  --hc-strong: color-mix(in srgb, var(--hc) 55%, var(--nt-text));
+  --hc-soft: color-mix(in srgb, var(--hc) 14%, var(--card));
+  --hc-mid: color-mix(in srgb, var(--hc) 30%, var(--card));
+  --hc-line: color-mix(in srgb, var(--hc) 38%, var(--card));
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -24,7 +42,7 @@ body {
   line-height: 1.5;
 }
 /* Frost the real cards with the host's own blur, so glass/paper/plain themes match the app. */
-.habit, .stat, .box, dialog, .matrix {
+.habit-card, .card-stats .stat, dialog {
   -webkit-backdrop-filter: var(--nt-card-backdrop);
   backdrop-filter: var(--nt-card-backdrop);
 }
@@ -65,179 +83,268 @@ button.accent {
   font-weight: 600;
 }
 button.accent.small { height: 30px; padding: 0 12px; font-size: 13px; }
+/* Add button: same pill language as a check-in capsule (soft fill + inset outline + round swatch). */
+button.add-pill {
+  background: var(--nt-surface);
+  color: var(--nt-text);
+  box-shadow: inset 0 0 0 1px var(--add-color, var(--accent));
+  min-height: 32px;
+  padding: 0 12px 0 5px;
+  border-radius: 16px;
+  gap: 7px;
+  font-size: 13px;
+}
+button.add-pill:hover { background: color-mix(in srgb, var(--add-color, var(--accent)) 10%, var(--nt-surface)); }
+.add-swatch {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--add-color, var(--accent)) 18%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--add-color, var(--accent));
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+.add-swatch::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--add-color, var(--accent));
+}
+/* Color picker swatches (shared by the header dialog and the habit editor). */
+.color-row, .color-presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.color-dot, #fields input.color-dot.custom {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  background: var(--sw, var(--accent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 18%, transparent);
+  padding: 0;
+  border: none;
+}
+.color-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--nt-text); }
+.color-dot.custom, input.color-dot.custom, #fields input.color-dot.custom {
+  background: none;
+  box-shadow: none;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  min-height: 30px;
+  max-height: 30px;
+  flex: 0 0 30px;
+  padding: 0;
+  border: 1px solid var(--soft);
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+}
+.color-dot.custom::-webkit-color-swatch-wrapper { padding: 0; }
+.color-dot.custom::-webkit-color-swatch { border: none; border-radius: 50%; }
+.color-dot.custom::-moz-color-swatch { border: none; border-radius: 50%; }
+/* Outer focus/selection ring around the custom swatch, never on a preset when custom is picked. */
+.color-dot.custom[aria-pressed="true"], .color-dot.custom.selected,
+.color-dot.custom:focus-visible,
+#fields input.color-dot.custom[aria-pressed="true"],
+#fields input.color-dot.custom.selected,
+#fields input.color-dot.custom:focus-visible {
+  box-shadow: 0 0 0 2px var(--nt-text);
+  outline: none;
+}
+#colorPicker .color-row { gap: 6px; flex-wrap: nowrap; }
+#colorPicker #color-confirm { margin-left: auto; flex: 0 0 auto; padding: 6px 10px; }
+@media (max-width: 420px) { #colorPicker .color-row { flex-wrap: wrap; } }
 @media (hover: hover) {
-  button:not(.accent):not(.tick):not(.pick):not(.result-btn):not(:disabled):hover { background: var(--soft); }
-  .habit:has(.pick:hover) { background: var(--soft); }
+  button:not(.accent):not(.add-pill):not(.block):not(.pick):not(.result-btn):not(.result-miss):not(:disabled):hover { background: var(--soft); }
+  .habit-card:has(.pick:hover) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hc) 45%, transparent); }
   button.accent:hover { filter: brightness(1.06); }
-  .tick:enabled:hover i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent); }
 }
 h1, h2, h3, p { margin: 0; padding: 0; }
-h1 { margin-right: auto; font-size: 23px; font-weight: 680; white-space: nowrap; }
+h1 { margin-right: auto; font-size: 23px; font-weight: 680; white-space: nowrap; cursor: pointer; border-radius: 8px; padding: 2px 4px; margin-left: -4px; }
+h1:hover { background: var(--soft); }
 h2 { font-size: 20px; line-height: 1.32; }
 h3 { font-size: 15px; }
 small { color: var(--dim); font-size: 12px; font-weight: 400; }
+.muted { color: var(--dim); font-size: 12px; }
 svg { flex: none; }
 
-/* ---- workspace two-column ---- */
-.workspace {
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  align-items: start;
-  display: grid;
-}
-.workspace:has(#detail[hidden]) { display: block; }
-.overview, #detail { min-width: 0; padding: var(--pad); }
+/* ---- workspace (single column; no detail panel) ---- */
+.overview { min-width: 0; padding: var(--pad); }
 header, .tools, footer { align-items: center; display: flex; }
 header { justify-content: space-between; gap: 10px; }
 .top { min-height: 46px; margin-bottom: 21px; }
-.tools { color: var(--dim); gap: 2px; }
-.nav-btn { width: 30px; height: 34px; font-size: 19px; color: var(--dim); }
-.period { white-space: nowrap; padding: 0 4px; font-size: 12px; min-width: 118px; text-align: center; }
+.tools { color: var(--dim); gap: 0; }
+.nav-btn { width: 24px; height: 34px; font-size: 20px; color: var(--dim); }
+.period { white-space: nowrap; padding: 0 3px; font-size: 16px; font-weight: 600; color: var(--nt-text); min-width: 0; text-align: center; }
 
-/* ---- matrix (shared grid for week head + habit rows) ---- */
-.matrix {
-  border: 1px solid var(--card);
-  grid-template-columns: minmax(0, 1fr) repeat(7, clamp(34px, 3.42vw, 50px));
-  align-items: center;
-  padding: 0 clamp(6px, .85vw, 14px);
+/* ---- quiet one-line overview (the matrix below is the navigation) ---- */
+.glance { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 2px 10px; }
+.glance-left { display: flex; align-items: baseline; gap: 8px; }
+.glance-left > span { color: var(--dim); font-size: 12px; }
+.glance-left strong { color: var(--nt-text); font-size: 18px; font-weight: 700; }
+.glance-streak { display: inline-flex; align-items: center; gap: 3px; color: var(--nt-error); font-size: 12px; font-weight: 650; }
+.glance-streak svg { width: 13px; height: 13px; }
+
+/* ---- Long horizontal habit cards ----
+   head (icon + title) | right (month squares)
+   stats (where the check-in pills used to sit) | right
+   slots (horizontal check-in pills)
+   misses (horizontal "未打卡信息", hidden by default) */
+#matrix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.habit-card {
+  --accent: var(--hc);
+  --bw: 22px; /* fixed square size so resizing the card never changes its height */
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head right"
+    "stats right"
+    "slots slots"
+    "misses misses";
+  gap: 10px 14px;
+  align-items: start;
+  border-radius: var(--rad);
+  background: var(--card);
+  padding: 12px 14px 13px;
+  min-width: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 5%, transparent);
 }
-/* The overall progress sits straight on the page: no frame, no frosted box of its own (on glass
-   themes that showed as a pale rectangle around the week head). */
-.weekhead {
-  border-color: var(--clear);
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  color: var(--dim);
-  margin-bottom: 10px;
-  padding-top: 4px;
+.pick {
+  grid-area: head;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: center; /* icon and title vertically centered */
+  gap: 9px;
+  width: fit-content; /* click area follows icon + title exactly */
+  max-width: 100%;
+  padding: 0;
+  display: flex;
+  overflow: hidden;
+  touch-action: pan-y; /* allow vertical scroll; long-press still triggers reorder */
+  user-select: none;
+  -webkit-user-select: none;
 }
-.summary { padding-left: 4px; font-size: 13px; white-space: nowrap; }
-.summary strong { color: var(--nt-text); font-size: 22px; display: block; }
-.summary small { font-size: 15px; }
-.dayhead { justify-items: center; gap: 1px; font-size: 12px; display: grid; cursor: pointer; }
-.dayhead b { font-size: 15px; font-weight: 600; }
-.dayhead.chosen, .today { color: var(--accent); }
-.ring {
-  background: conic-gradient(var(--accent) var(--pct), var(--soft) 0);
-  /* A mask punches the centre out instead of painting over it, so the page shows through on
-     every theme (a painted centre looked like a white disc on glass and other translucent ones). */
-  -webkit-mask: radial-gradient(closest-side, transparent 66%, var(--nt-text) 70%);
-  mask: radial-gradient(closest-side, transparent 66%, var(--nt-text) 70%);
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  margin-top: 2px;
-  display: block;
-}
-
-/* ---- habit rows ---- */
-#matrix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.habit { border-radius: var(--rad); background: var(--card); min-height: 72px; }
-.habit.chosen { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 4%, var(--card)); }
-.pick { text-align: left; justify-content: flex-start; gap: 11px; min-height: 58px; padding: 9px 4px; display: flex; overflow: hidden; }
+.habit-card.dragging { opacity: .75; box-shadow: inset 0 0 0 2px var(--hc); z-index: 2; }
 .symbol {
-  background: color-mix(in srgb, var(--tint) 25%, var(--card));
-  border-radius: 50%;
+  background: var(--hc-soft);
+  border-radius: 8px;
   flex: none;
   place-items: center;
-  width: 39px;
-  height: 39px;
+  width: 30px;
+  height: 30px;
   display: inline-grid;
-  color: var(--tint);
+  color: var(--hc-strong);
 }
-.symbol svg { width: 20px; height: 20px; }
-.symbol.big { width: 43px; height: 43px; }
-.symbol.big svg { width: 23px; height: 23px; }
-.shade0 { --tint: var(--nt-success); }
-.shade1 { --tint: var(--nt-warn); }
-.shade2 { --tint: var(--nt-chart-5); }
-.shade3 { --tint: var(--nt-primary); }
-.shade4 { --tint: var(--nt-error); }
-.who, .heading { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.who strong, .heading h2 { white-space: nowrap; text-overflow: ellipsis; display: block; overflow: hidden; }
-.who strong { font-size: 16px; font-weight: 600; color: var(--nt-text); }
-.byline { color: var(--dim); flex-wrap: wrap; gap: 2px 9px; margin-top: 2px; font-size: 12px; display: flex; align-items: center; }
-.byline > span { white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
-.byline svg { width: 14px; height: 14px; }
-.byline .met, .byline .goal.met { color: var(--nt-success); }
-.total svg, .bolt svg { color: var(--accent); }
-.chain svg, .fire svg { color: var(--nt-error); }
-button.tick { flex-direction: column; align-self: stretch; gap: 2px; min-height: 44px; font-size: 12px; line-height: 1.2; color: var(--dim); }
-.tick i {
-  position: relative;
-  background: transparent;
-  width: 25px;
-  height: 25px;
-  color: var(--accent);
-  border-radius: 50%;
-  place-items: center;
-  display: grid;
-}
-/* The segmented hollow ring is drawn on a pseudo-element and masked, so its centre is truly
-   transparent rather than a painted colour that clashes with translucent themes. */
-.tick i::before, .month-dot::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--seg, var(--soft));
-  -webkit-mask: radial-gradient(closest-side, transparent 64%, var(--nt-text) 66%);
-  mask: radial-gradient(closest-side, transparent 64%, var(--nt-text) 66%);
-}
-.tick i svg { position: relative; stroke-width: 2.6px; width: 58%; height: 58%; }
-.tick i.bad { box-shadow: inset 0 0 0 1.5px var(--nt-error); }
-.tick.today { color: var(--accent); font-weight: 650; }
-.tick.chosen { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-/* Habit skipping holidays: keep the number, leave the ring area blank (no pale outline). */
-.tick.holiday { cursor: default; }
-.tick.holiday::after { content: ""; width: 25px; height: 25px; }
+.symbol svg { width: 17px; height: 17px; }
+.who { font-size: 16px; font-weight: 650; color: var(--nt-text); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 
-/* ---- detail panel ---- */
-#detail { border-left: 1px solid var(--soft); }
-.detail-body { max-width: 740px; margin: 0 auto; }
-.detailhead { min-height: 46px; margin-bottom: 21px; }
-.detailhead .heading { gap: 1px; }
-.detailhead h2 { font-size: 20px; }
-.icon-btn { width: 34px; height: 34px; color: var(--dim); }
-.icon-btn svg { width: 18px; height: 18px; }
-.chip { padding: 3px 10px; border-radius: 999px; background: var(--nt-primary-container); color: var(--accent); font-size: 12px; white-space: nowrap; }
-
-/* ---- stat cards ---- */
-.stats { margin-top: var(--gap); gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); display: grid; }
-.stat, .box { border-radius: var(--rad); background: var(--card); min-width: 0; padding: 13px 16px; }
-.stat div { color: var(--dim); align-items: center; gap: 5px; font-size: 13px; display: flex; }
-.stat div svg { width: 17px; height: 17px; }
-.stat strong { margin: 4px 5px 0 0; font-size: 24px; font-weight: 600; line-height: 1.35; display: inline-block; color: var(--nt-text); }
-.stat small { font-size: 14px; }
-.box { margin-top: var(--gap); }
-.box header { margin-bottom: 10px; }
-.box header h3 { font-size: 15px; }
-
-/* ---- slots ---- */
-.slot-list { display: flex; flex-direction: column; gap: 8px; }
-.slot-item { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pill {
-  position: relative;
+/* Month calendar of square blocks: 7 columns aligned by weekday, all days of the month shown. */
+.card-right { grid-area: right; justify-self: end; align-self: center; display: flex; flex-direction: column; min-width: 0; }
+.wd-head { display: grid; grid-template-columns: repeat(7, var(--bw)); gap: 3px; margin-bottom: 5px; }
+.wd-head span { color: var(--dim); text-align: center; font-size: 11px; line-height: 1.3; }
+.strip { display: grid; grid-template-columns: repeat(var(--cols, 7), var(--bw)); gap: 3px; }
+.strip .outside { display: block; width: var(--bw); height: var(--bw); }
+.block {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 128px;
-  min-height: 42px;
-  padding: 0 12px 0 8px;
-  border-radius: 22px;
+  justify-content: center;
+  width: var(--bw);
+  height: var(--bw);
+  border-radius: 5px;
+  background: transparent;
+  padding: 0;
+  color: var(--hc-strong);
+}
+.block svg { width: 15px; height: 15px; stroke-width: 3.6; flex: none; }
+.block-num { display: block; width: 100%; text-align: center; font-size: 12px; font-weight: 750; line-height: 1; color: inherit; font-family: inherit; }
+.block.full { background: var(--hc); color: var(--hc-on); }
+.block.partial { background: var(--hc-mid); }
+.block.blank { background: var(--hc-soft); }
+.block.failed svg { stroke-width: 3.4; }
+.block.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--hc-line); }
+/* Dates before the habit existed (outside backfill) stay hollow: never checked in, never extra. */
+.block.inactive { background: transparent; box-shadow: inset 0 0 0 1px var(--hc-line); cursor: default; }
+/* Future days stay visible as a pale square, but carry no ✓/✗. */
+.block.future { background: var(--hc-soft); opacity: .55; }
+/* All focus rings are inset so every square keeps the exact same outer size. */
+.block.today { box-shadow: inset 0 0 0 2px var(--hc); }
+.block.chosen { box-shadow: inset 0 0 0 2px var(--nt-text); }
+.block.chosen:focus-visible { outline: none; }
+@media (hover: hover) { .block:enabled:hover { filter: brightness(1.08); } }
+
+/* ---- compact 2×2 stats, blended into the card without shouting ---- */
+.card-stats { grid-area: stats; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: min(100%, 300px); min-width: 0; }
+.card-stats .stat {
+  padding: 5px 10px 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--nt-text) 3%, var(--card));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+}
+.card-stats .stat > div:first-child { color: var(--dim); align-items: center; gap: 4px; font-size: 11px; display: flex; white-space: nowrap; }
+.card-stats .stat > div:first-child svg { width: 12px; height: 12px; color: var(--hc); }
+.card-stats .stat .val { display: flex; align-items: baseline; gap: 3px; }
+.card-stats .stat strong { font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--nt-text); }
+.card-stats .stat small { font-size: 11px; }
+
+/* ---- horizontal check-in pills (no "忘记" button) ---- */
+.card-slots { grid-area: slots; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
+.card-slots .pill {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 9px 0 5px;
+  border-radius: 16px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--nt-text);
   background: var(--nt-surface);
-  box-shadow: inset 0 0 0 1px var(--nt-primary-container);
+  box-shadow: inset 0 0 0 1px var(--hc-line);
+  display: flex;
+  align-items: center;
 }
+.card-slots .pill-circle { flex: 0 0 21px; width: 21px; height: 21px; }
+.card-slots .pill-circle svg { width: 12px; height: 12px; }
+.card-slots .result-btn { min-height: 22px; padding: 0 5px; font-size: 12px; border-radius: 11px; }
+.card-slots .result-ghost { padding: 0 5px; font-size: 12px; visibility: hidden; pointer-events: none; }
+/* "未打卡"/"缺卡" or a custom note sits in the recorded-time position; tap to edit the note. */
+.card-slots .result-miss {
+  min-height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  font-size: 12px;
+  color: var(--hc-strong);
+  background: var(--hc-soft);
+}
+.card-slots .result-miss:hover { background: var(--hc-mid); }
+/* Rest days need no check-in: a soft habit-colored "额外打卡" tag, not an error. */
+.card-slots .result-extra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--hc-strong);
+  background: var(--hc-soft);
+}
+.card-slots .note-editor { flex: 1 1 100%; width: 100%; }
+
+/* Shared pill states (used by the card check-in pills). */
 .pill-circle {
   flex: 0 0 26px;
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1.5px solid var(--accent);
-  color: var(--nt-on-primary);
+  border: 1.5px solid var(--hc);
+  color: var(--hc-on);
   background: transparent;
   display: inline-flex;
   align-items: center;
@@ -245,98 +352,98 @@ button.tick { flex-direction: column; align-self: stretch; gap: 2px; min-height:
   padding: 0;
   opacity: 1;
 }
-.pill-circle[aria-pressed="true"] { background: var(--accent); }
-.pill-circle svg { width: 15px; height: 15px; }
-.pill-circle:disabled { opacity: .5; border-color: var(--dim); }
+.pill-circle[aria-pressed="true"] { background: var(--hc); }
+.pill-circle svg { width: 15px; height: 15px; stroke: var(--hc-on); }
+.pill-circle:disabled { opacity: .45; border-color: var(--hc-line); }
 .pill .plan { font-variant-numeric: tabular-nums; }
 .pill .result { font-size: 13px; color: var(--dim); }
 .result-btn { min-height: 26px; padding: 0 8px; border-radius: 13px; }
-/* Invisible time-sized spacer so an unfinished pill matches a checked-in one's width. */
-.pill .result-ghost { padding: 0 8px; visibility: hidden; pointer-events: none; }
-.pill.on { color: var(--nt-on-primary); background: var(--accent); box-shadow: none; }
-.pill.on .plan, .pill.on .result, .pill.on .result-btn { color: var(--nt-on-primary); }
-.pill.on .pill-circle { border-color: var(--nt-on-primary); }
-.pill.on .pill-circle[aria-pressed="true"] { background: var(--nt-on-primary); }
-.pill.on .pill-circle svg { stroke: var(--accent); }
-/* While editing a recorded time, drop the filled green so the text field and buttons stay legible. */
-.pill:has(.time-editor) { color: var(--nt-text); background: var(--nt-surface); box-shadow: inset 0 0 0 1px var(--nt-primary-container); }
+.pill.on { color: var(--hc-on); background: var(--hc); box-shadow: none; }
+.pill.on .plan, .pill.on .result, .pill.on .result-btn { color: var(--hc-on); }
+.pill.on .pill-circle { border-color: var(--hc-on); }
+.pill.on .pill-circle[aria-pressed="true"] { background: color-mix(in srgb, var(--hc-on) 20%, transparent); }
+.pill.on .pill-circle svg { stroke: var(--hc-on); }
+.pill:has(.time-editor) { color: var(--nt-text); background: var(--nt-surface); box-shadow: inset 0 0 0 1px var(--hc-line); }
 .pill:has(.time-editor) .plan { color: var(--nt-text); }
-.pill:has(.time-editor) .pill-circle { border-color: var(--accent); }
-.pill:has(.time-editor) .pill-circle[aria-pressed="true"] { background: var(--accent); }
-.pill:has(.time-editor) .pill-circle svg { stroke: var(--nt-on-primary); }
-.pill.missed { color: var(--nt-error); background: var(--nt-error-container); box-shadow: none; }
-.pill.missed .plan, .pill.missed .result { color: var(--nt-error); }
-.pill.missed .pill-circle { border-color: var(--nt-error); }
-.pill.inactive { opacity: .38; }
-/* Recorded-time button: keep the value readable on hover instead of washing it out. */
-.result-btn:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-.pill.on .result-btn:hover { background: color-mix(in srgb, var(--nt-on-primary) 26%, transparent); color: var(--nt-on-primary); }
+.pill:has(.time-editor) .pill-circle { border-color: var(--hc); }
+.pill:has(.time-editor) .pill-circle[aria-pressed="true"] { background: var(--hc); }
+.pill:has(.time-editor) .pill-circle svg { stroke: var(--hc-on); }
+.pill.missed { color: var(--hc-strong); background: var(--hc-soft); box-shadow: none; }
+.pill.missed .plan, .pill.missed .result { color: var(--hc-strong); }
+.pill.missed .pill-circle { border-color: var(--hc-strong); }
+.pill.inactive { opacity: .42; }
+.result-btn:hover { background: var(--hc-soft); color: var(--hc-strong); }
+.pill.on .result-btn:hover { background: color-mix(in srgb, var(--hc-on) 20%, transparent); color: var(--hc-on); }
 .time-editor { display: inline-flex; align-items: center; gap: 6px; }
-.time-input.mini { width: 84px; min-height: 30px; padding: 4px 8px; font-size: 13px; border: 1px solid var(--nt-primary-container); background: var(--nt-surface); border-radius: 8px; }
-.time-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: var(--accent); }
+.time-input.mini { width: 84px; min-height: 30px; padding: 4px 8px; font-size: 13px; border: 1px solid var(--hc-line); background: var(--nt-surface); border-radius: 8px; }
+.time-pick { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: var(--hc-strong); }
 .time-pick svg { width: 17px; height: 17px; pointer-events: none; }
-/* A transparent native time control sits right on top of the icon so one tap opens the picker. */
 .time-picker-native { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .text-btn { min-height: 30px; padding: 0 8px; color: var(--accent); font-size: 13px; }
 .note-editor { display: flex; align-items: center; gap: 8px; width: 100%; }
 .note-input { flex: 1; min-width: 0; background: var(--nt-surface); border-radius: 9px; padding: 8px 10px; }
 
-/* ---- month calendar (reference-plugin style + segmented dot) ---- */
-.monthGrid { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 5px; margin-top: 4px; display: grid; }
-.monthGrid > span { color: var(--dim); text-align: center; padding: 2px 0 5px; font-size: 12px; }
-.monthGrid .outside { opacity: .45; padding-top: 4px; }
-.month-tick {
-  display: flex;
-  flex-direction: column;
+/* ---- horizontal "未打卡信息" strip (toggled by tapping card blank space) ---- */
+.card-misses { grid-area: misses; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 8px; border-top: 1px solid var(--faint); min-width: 0; }
+.miss-chip {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 52px;
-  min-width: 0;
-  padding: 2px 0;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  cursor: pointer;
-  color: var(--dim);
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nt-text) 5%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--faint);
+  color: var(--nt-text);
   font-size: 12px;
-  line-height: 1.2;
-}
-.month-num { font-size: 12px; }
-.month-dot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  color: var(--accent);
-}
-.month-dot.bad { box-shadow: inset 0 0 0 1.5px var(--nt-error); }
-.month-dot svg { position: relative; width: 62%; height: 62%; stroke-width: 2.8px; }
-.month-tick.today { color: var(--accent); font-weight: 650; }
-/* Selected day: transparent, outlined only — a filled block stood out too much. */
-.month-tick.chosen { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
-.month-tick.future { cursor: default; opacity: .4; }
-.legend { text-align: center; color: var(--dim); margin-top: 12px; font-size: 12px; }
-.month-tick.holiday { cursor: default; }
-.month-tick.holiday::after { content: ""; width: 26px; height: 26px; }
-
-/* ---- journal ---- */
-.entry {
-  border-top: 1px solid var(--faint);
   text-align: left;
-  border-radius: 5px;
-  justify-content: flex-start;
-  gap: 14px;
-  width: 100%;
-  padding: 10px 3px;
-  min-height: 40px;
 }
-.entry .note { color: var(--nt-text); white-space: pre-wrap; overflow-wrap: anywhere; flex: 1; text-align: left; }
-.journal-list { max-height: 252px; overflow-y: auto; scrollbar-width: thin; }
-.entry.auto .note { color: var(--dim); }
-.entry .muted { color: var(--dim); }
+.miss-chip.auto { color: var(--dim); }
+.miss-chip .miss-date { color: var(--dim); font-variant-numeric: tabular-nums; }
+.card-misses .note-editor { flex: 1 1 100%; }
+
+/* Compact mode: hide the stats grid row, keeping head + week squares and pills intact. */
+.habit-card.compact:not(.year-mode) {
+  grid-template-areas:
+    "head right"
+    "slots slots"
+    "misses misses";
+}
+
+/* ---- full-year 12-month overview: compact "month | squares" rows ---- */
+.habit-card.year-mode { grid-template-areas: "head head" "year year"; }
+.year-grid {
+  grid-area: year;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px 8px;
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 1000px) { .year-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .year-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.year-month {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--nt-text) 3%, var(--card));
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+}
+.ym-label { color: var(--dim); font-size: 11px; font-weight: 600; white-space: nowrap; }
+@media (hover: hover) { .year-month:hover { background: var(--hc-soft); } }
+.year-month:focus-visible { outline: 2px solid var(--hc); outline-offset: 1px; }
+.ym-blocks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; width: 100%; min-width: 0; }
+.ym-blocks .outside { display: block; width: 100%; aspect-ratio: 1; }
+.ym-blocks .block { width: 100%; height: auto; aspect-ratio: 1; border-radius: 2.5px; }
+.ym-blocks .block svg { width: 72%; height: 72%; stroke-width: 3.6; }
+.ym-blocks .block-num { font-size: 9px; }
+.ym-blocks .block.today { box-shadow: inset 0 0 0 1.5px var(--hc); }
+.ym-blocks .block.chosen { box-shadow: inset 0 0 0 1.5px var(--nt-text); }
 
 /* ---- empty ---- */
 .empty { justify-items: center; gap: 14px; padding: 14vh 0 6vh; display: grid; text-align: center; }
@@ -358,6 +465,18 @@ dialog {
 dialog::backdrop { background: color-mix(in srgb, var(--nt-text) 24%, transparent); }
 dialog header { margin-bottom: 14px; }
 dialog h2 { font-size: 17px; }
+/* Dialog close X: same round outlined icon button as the plugin's settings page. */
+dialog .icon-btn.close-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nt-text) 14%, transparent);
+  color: var(--dim);
+  font-size: 20px;
+  line-height: 1;
+}
+dialog .icon-btn.close-x:hover { background: color-mix(in srgb, var(--nt-text) 14%, transparent); color: var(--nt-text); }
 #fields input, #fields textarea, #fields .select {
   border: 1px solid var(--soft);
   background: var(--card);
@@ -399,6 +518,40 @@ dialog h2 { font-size: 17px; }
   -moz-appearance: textfield;
 }
 #fields .goal-number::-webkit-inner-spin-button, #fields .goal-number::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.goal-calendar { display: grid; place-items: center; padding: 0 !important; }
+.goal-calendar svg { width: 19px; height: 19px; }
+.goal-calendar[aria-pressed=true] { box-shadow: inset 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
+.goal-infinite { font-size: 22px; line-height: 1; }
+
+/* ---- year date picker ---- */
+#datePicker { width: min(760px, 94vw); }
+#datePicker header { gap: 10px; }
+.date-year-nav { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; }
+.date-year-now { font-size: 15px; font-weight: 650; color: var(--nt-text); padding: 2px 6px; border-radius: 8px; }
+.date-year-now:hover { background: var(--soft); }
+#datePicker .date-count-row { display: flex; justify-content: flex-end; color: var(--dim); font-size: 12px; margin: 8px 0 4px; }
+.date-months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.date-month { padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--nt-text) 3%, var(--card)); min-width: 0; }
+.dm-label { width: 100%; min-height: 0; padding: 2px 4px; margin-bottom: 5px; font-size: 13px; font-weight: 650; color: var(--nt-text); background: transparent; }
+.dm-label[aria-pressed=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.dm-wd, .dm-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.dm-wd span { text-align: center; font-size: 10px; color: var(--dim); }
+.dm-days .outside { display: block; aspect-ratio: 1; }
+.dm-day {
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--nt-text);
+  background: color-mix(in srgb, var(--nt-text) 4%, transparent);
+  display: grid;
+  place-items: center;
+}
+.dm-day.today { box-shadow: 0 0 0 1.5px var(--accent); }
+.dm-day.today[aria-pressed=true] { box-shadow: 0 0 0 2px var(--nt-text); }
+.dm-day[aria-pressed=true] { background: var(--accent); color: var(--nt-on-primary); font-weight: 650; }
+@media (max-width: 620px) { .date-months { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } }
 .time-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .time-input { min-height: 42px; font-size: 15px; }
 .switch-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; cursor: pointer; }
@@ -414,43 +567,42 @@ dialog footer { justify-content: flex-end; gap: 10px; margin-top: 20px; }
 #save { min-width: 80px; }
 
 @media (min-width: 860px) {
-  html, body, .workspace { height: 100%; }
-  .overview, #detail { scrollbar-width: thin; height: 100%; overflow: auto; }
-  .workspace:has(#detail[hidden]) .overview { height: auto; }
+  html, body { height: 100%; }
+  .overview { scrollbar-width: thin; height: 100%; overflow: auto; }
 }
-@media (max-width: 1040px) { .byline { gap: 1px 7px; } .pick { gap: 7px; } .habit .symbol { width: 34px; height: 34px; } .who strong { font-size: 15px; } }
+@media (max-width: 1040px) { .pick { gap: 8px; } .habit-card .symbol { width: 28px; height: 28px; } .who { font-size: 15px; } }
 @media (max-width: 859px) {
-  .workspace { max-width: 680px; margin: auto; display: block; }
-  #detail { border: none; padding-top: 12px; }
-  .matrix { grid-template-columns: minmax(0, 1fr) repeat(7, clamp(36px, 6vw, 44px)); }
-  .top { margin-bottom: 14px; }
+  .overview { max-width: 680px; margin: auto; }
+  .top { margin-bottom: 12px; }
 }
 @media (max-width: 480px) {
   :root { --pad: 12px; --gap: 9px; }
   /* The date title must stay on one line beside the week nav and Add button. */
   .top { gap: 5px; }
   h1 { font-size: clamp(14px, 4.5vw, 17px); letter-spacing: -0.01em; }
-  .nav-btn { width: 22px; font-size: 17px; }
-  .period { min-width: 0; padding: 0 2px; font-size: 11px; }
-  button.accent { height: 32px; padding: 0 10px; font-size: 13px; }
-  /* Both grids share 8 columns so the week head's 7 days stay on ONE line and line up with
-     each habit's 7 day cells (which start in column 2, after the full-width name row). */
-  .matrix { grid-template-columns: minmax(0, 1fr) repeat(7, minmax(0, 1fr)); padding: 0 2px; }
-  .weekhead { column-gap: 0; }
-  .weekhead .summary { padding-left: 0; font-size: 11px; }
-  .summary strong { font-size: 18px; }
-  .dayhead b { font-size: 13px; }
-  .dayhead .ring { width: 22px; height: 22px; }
-  .pick { grid-column: 1 / -1; gap: 10px; padding: 10px 8px 0; }
-  .habit { padding-bottom: 5px; }
-  .habit .tick:nth-of-type(2) { grid-column: 2; }
-  .habit .tick { min-height: 42px; }
-  .box { padding: 9px 8px 12px; }
-  .stat { padding: 11px 13px; }
-  .stat strong { font-size: 22px; }
+  .nav-btn { width: 20px; font-size: 18px; }
+  .period { min-width: 0; padding: 0 2px; font-size: 13px; }
+  button.add-pill { min-height: 30px; padding: 0 10px 0 4px; font-size: 12px; }
+  .add-swatch { width: 19px; height: 19px; }
+  .glance { padding-bottom: 8px; }
+  .glance-left strong { font-size: 16px; }
+  /* Fixed square size keeps the 7-column block grid on one line and the card height stable. */
+  .habit-card { --bw: 22px; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 9px 11px; }
+  .pick { gap: 8px; }
+  .card-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: 100%; }
+  .card-stats .stat { min-width: 0; padding: 5px 8px; }
+  .card-stats .stat > div:first-child { font-size: 10.5px; }
+  .card-stats .stat strong { font-size: 16px; }
+  .year-grid { gap: 3px 6px; }
+  .year-month { grid-template-columns: auto minmax(0, 1fr); gap: 4px; padding: 2px 4px; }
+  .ym-label { font-size: 10px; }
+  .ym-blocks { gap: 1.5px; }
+  .card-slots { gap: 5px; }
+  .card-slots .pill { min-height: 29px; padding: 0 6px 0 4px; gap: 4px; font-size: 12px; }
+  .card-slots .pill-circle { flex: 0 0 19px; width: 19px; height: 19px; }
+  .card-slots .result-btn { padding: 0 3px; font-size: 11px; }
+  .card-slots .result-miss { padding: 0 5px; font-size: 11px; }
+  .strip { gap: 2px; }
+  .wd-head { gap: 2px; }
   .time-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-/* Phones report a narrow layout: keep the week head on one row with tighter spacing only. */
-[data-layout="narrow"] .weekhead { column-gap: 0; }
-[data-layout="narrow"] .weekhead .summary { padding-left: 0; }

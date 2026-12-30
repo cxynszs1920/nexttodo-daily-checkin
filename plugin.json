@@ -11,13 +11,17 @@
     "name": "cxynszs1920",
     "url": "https://github.com/cxynszs1920"
   },
-  "version": "1.6.10",
-  "api": "1.0",
+  "version": "1.7.1",
+  "api": "1.9",
   "categories": [
     "habit",
     "reminder"
   ],
   "icon": "icon.svg",
+  "screenshots": [
+    "screenshots/preview-main.png",
+    "screenshots/preview-detail.png"
+  ],
   "screens": [
     "phone",
     "computer"
